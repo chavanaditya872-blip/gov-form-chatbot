@@ -1,0 +1,394 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - GovForm Assistant{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+    }
+    
+    .stat-card {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+        transition: transform 0.3s;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .stat-icon {
+        font-size: 2rem;
+        margin-bottom: 10px;
+    }
+    
+    .application-card {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+        transition: transform 0.3s;
+    }
+    
+    .application-card:hover {
+        transform: translateY(-3px);
+    }
+    
+    .status-badge {
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+    
+    .status-draft {
+        background: #e0e0e0;
+        color: #616161;
+    }
+    
+    .status-in-progress {
+        background: #fff3e0;
+        color: #f57c00;
+    }
+    
+    .status-submitted {
+        background: #e8f5e9;
+        color: #2e7d32;
+    }
+    
+    .status-approved {
+        background: #e3f2fd;
+        color: #1976d2;
+    }
+    
+    .status-rejected {
+        background: #ffebee;
+        color: #c62828;
+    }
+    
+    .profile-section {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+        <h2 class="mb-2">Welcome back, {{ current_user.full_name }}!</h2>
+        <p class="mb-0">Here's an overview of your applications and activities.</p>
+    </div>
+    
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon text-primary">
+                    <i class="fas fa-file-alt"></i>
+                </div>
+                <h3 id="totalApplications">0</h3>
+                <p class="text-muted mb-0">Total Applications</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon text-warning">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <h3 id="inProgressApplications">0</h3>
+                <p class="text-muted mb-0">In Progress</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon text-success">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <h3 id="completedApplications">0</h3>
+                <p class="text-muted mb-0">Completed</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon text-info">
+                    <i class="fas fa-file-upload"></i>
+                </div>
+                <h3 id="submittedApplications">0</h3>
+                <p class="text-muted mb-0">Submitted</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Recent Applications -->
+        <div class="col-md-8">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4>Recent Applications</h4>
+                <a href="{{ url_for('form_select') }}" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>New Application
+                </a>
+            </div>
+            <div id="applicationsList">
+                <!-- Applications will be loaded here -->
+                <div class="text-center text-muted py-5" id="noApplications">
+                    <i class="fas fa-file-alt fa-3x mb-3"></i>
+                    <p>No applications yet. Start your first application now!</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Profile Section -->
+        <div class="col-md-4">
+            <div class="profile-section">
+                <h4 class="mb-4">Profile Information</h4>
+                <div id="profileInfo">
+                    <div class="text-center mb-3">
+                        <i class="fas fa-user-circle fa-5x text-primary"></i>
+                    </div>
+                    <p class="mb-2"><strong>Name:</strong> <span id="profileName"></span></p>
+                    <p class="mb-2"><strong>Email:</strong> <span id="profileEmail"></span></p>
+                    <p class="mb-2"><strong>Phone:</strong> <span id="profilePhone"></span></p>
+                    <hr>
+                    <button class="btn btn-outline-primary w-100" data-bs-toggle="modal" data-bs-target="#editProfileModal">
+                        <i class="fas fa-edit me-2"></i>Edit Profile
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Profile Modal -->
+<div class="modal fade" id="editProfileModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Profile</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editProfileForm">
+                    <div class="mb-3">
+                        <label for="editName" class="form-label">Full Name</label>
+                        <input type="text" class="form-control" id="editName">
+                    </div>
+                    <div class="mb-3">
+                        <label for="editPhone" class="form-label">Phone Number</label>
+                        <input type="tel" class="form-control" id="editPhone">
+                    </div>
+                    <div class="mb-3">
+                        <label for="editAddress" class="form-label">Address</label>
+                        <textarea class="form-control" id="editAddress" rows="3"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="editCity" class="form-label">City</label>
+                            <input type="text" class="form-control" id="editCity">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="editState" class="form-label">State</label>
+                            <input type="text" class="form-control" id="editState">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editPincode" class="form-label">PIN Code</label>
+                        <input type="text" class="form-control" id="editPincode">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Update Profile</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadDashboard();
+});
+
+function loadDashboard() {
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/login';
+        return;
+    }
+    
+    // Load user profile
+    fetch('/api/auth/profile', {
+        headers: {
+            'Authorization': `Bearer ${token}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('profileName').textContent = data.full_name;
+        document.getElementById('profileEmail').textContent = data.email;
+        document.getElementById('profilePhone').textContent = data.phone_number || 'Not provided';
+        
+        // Populate edit form
+        document.getElementById('editName').value = data.full_name;
+        document.getElementById('editPhone').value = data.phone_number || '';
+        document.getElementById('editAddress').value = data.address || '';
+        document.getElementById('editCity').value = data.city || '';
+        document.getElementById('editState').value = data.state || '';
+        document.getElementById('editPincode').value = data.pincode || '';
+    })
+    .catch(error => {
+        console.error('Error loading profile:', error);
+    });
+    
+    // Load applications
+    fetch('/api/auth/applications', {
+        headers: {
+            'Authorization': `Bearer ${token}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        const applications = data.applications;
+        updateStats(applications);
+        displayApplications(applications);
+    })
+    .catch(error => {
+        console.error('Error loading applications:', error);
+    });
+}
+
+function updateStats(applications) {
+    const total = applications.length;
+    const inProgress = applications.filter(a => a.status === 'in_progress').length;
+    const completed = applications.filter(a => a.is_complete).length;
+    const submitted = applications.filter(a => a.status === 'submitted').length;
+    
+    document.getElementById('totalApplications').textContent = total;
+    document.getElementById('inProgressApplications').textContent = inProgress;
+    document.getElementById('completedApplications').textContent = completed;
+    document.getElementById('submittedApplications').textContent = submitted;
+}
+
+function displayApplications(applications) {
+    const container = document.getElementById('applicationsList');
+    const noApplications = document.getElementById('noApplications');
+    
+    if (applications.length === 0) {
+        noApplications.style.display = 'block';
+        return;
+    }
+    
+    noApplications.style.display = 'none';
+    container.innerHTML = '';
+    
+    applications.forEach(app => {
+        const card = document.createElement('div');
+        card.className = 'application-card';
+        
+        const statusClass = getStatusClass(app.status);
+        
+        card.innerHTML = `
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h6 class="mb-1">Application #${app.application_number || app.id}</h6>
+                    <p class="text-muted mb-2">Form ID: ${app.form_id}</p>
+                    <span class="status-badge ${statusClass}">${app.status}</span>
+                </div>
+                <div>
+                    <button class="btn btn-sm btn-outline-primary" onclick="viewApplication(${app.id})">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                    ${app.status !== 'submitted' ? `
+                        <button class="btn btn-sm btn-outline-success" onclick="continueApplication(${app.id})">
+                            <i class="fas fa-play"></i>
+                        </button>
+                    ` : ''}
+                </div>
+            </div>
+            <small class="text-muted">Last updated: ${new Date(app.updated_at).toLocaleString()}</small>
+        `;
+        
+        container.appendChild(card);
+    });
+}
+
+function getStatusClass(status) {
+    const classes = {
+        'draft': 'status-draft',
+        'in_progress': 'status-in-progress',
+        'pending_review': 'status-in-progress',
+        'submitted': 'status-submitted',
+        'approved': 'status-approved',
+        'rejected': 'status-rejected'
+    };
+    return classes[status] || 'status-draft';
+}
+
+function viewApplication(applicationId) {
+    window.location.href = `/application/${applicationId}`;
+}
+
+function continueApplication(applicationId) {
+    // Find the form_id for this application
+    const token = localStorage.getItem('access_token');
+    fetch(`/api/applications/${applicationId}`, {
+        headers: {
+            'Authorization': `Bearer ${token}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        window.location.href = `/chatbot/${data.form_id}`;
+    })
+    .catch(error => {
+        console.error('Error:', error);
+    });
+}
+
+document.getElementById('editProfileForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const token = localStorage.getItem('access_token');
+    
+    const profileData = {
+        full_name: document.getElementById('editName').value,
+        phone_number: document.getElementById('editPhone').value,
+        address: document.getElementById('editAddress').value,
+        city: document.getElementById('editCity').value,
+        state: document.getElementById('editState').value,
+        pincode: document.getElementById('editPincode').value
+    };
+    
+    fetch('/api/auth/profile', {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(profileData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        alert('Profile updated successfully');
+        $('#editProfileModal').modal('hide');
+        loadDashboard();
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Failed to update profile');
+    });
+});
+</script>
+{% endblock %}

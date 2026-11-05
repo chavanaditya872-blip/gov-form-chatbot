@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - GovForm Assistant{% endblock %}
+
+{% block extra_css %}
+<style>
+    .admin-sidebar {
+        min-height: calc(100vh - 56px);
+        background: #2c3e50;
+        padding-top: 20px;
+    }
+    
+    .admin-sidebar .nav-link {
+        color: #ecf0f1;
+        padding: 12px 20px;
+        transition: all 0.3s;
+    }
+    
+    .admin-sidebar .nav-link:hover,
+    .admin-sidebar .nav-link.active {
+        background: #34495e;
+        color: #3498db;
+    }
+    
+    .admin-content {
+        padding: 30px;
+        background: #f8f9fa;
+        min-height: calc(100vh - 56px);
+    }
+    
+    .admin-stat-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+    
+    .admin-stat-icon {
+        font-size: 2rem;
+        margin-bottom: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-2 admin-sidebar">
+            <div class="text-center mb-4">
+                <i class="fas fa-shield-alt fa-2x text-primary"></i>
+                <p class="text-white mt-2 mb-0">Admin Panel</p>
+            </div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link active" href="/admin/dashboard">
+                        <i class="fas fa-chart-bar me-2"></i>Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/admin/forms">
+                        <i class="fas fa-file-alt me-2"></i>Manage Forms
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/admin/fields">
+                        <i class="fas fa-list me-2"></i>Form Fields
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/admin/users">
+                        <i class="fas fa-users me-2"></i>Users
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/admin/statistics">
+                        <i class="fas fa-chart-line me-2"></i>Statistics
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/admin/logs">
+                        <i class="fas fa-history me-2"></i>System Logs
+                    </a>
+                </li>
+            </ul>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="col-md-10 admin-content">
+            <h2 class="mb-4">Dashboard Overview</h2>
+            
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon text-primary">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <h3 id="totalUsers">0</h3>
+                        <p class="text-muted">Total Users</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon text-success">
+                            <i class="fas fa-file-alt"></i>
+                        </div>
+                        <h3 id="totalForms">0</h3>
+                        <p class="text-muted">Active Forms</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon text-warning">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <h3 id="pendingApplications">0</h3>
+                        <p class="text-muted">Pending Applications</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon text-info">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <h3 id="completedApplications">0</h3>
+                        <p class="text-muted">Completed Today</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mt-4">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Recent Applications</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>Application #</th>
+                                            <th>User</th>
+                                            <th>Form</th>
+                                            <th>Status</th>
+                                            <th>Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="recentApplications">
+                                        <!-- Data will be loaded here -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Quick Actions</h5>
+                        </div>
+                        <div class="card-body">
+                            <button class="btn btn-primary w-100 mb-2" onclick="location.href='/admin/forms'">
+                                <i class="fas fa-plus me-2"></i>Add New Form
+                            </button>
+                            <button class="btn btn-success w-100 mb-2" onclick="location.href='/admin/users'">
+                                <i class="fas fa-user-plus me-2"></i>Manage Users
+                            </button>
+                            <button class="btn btn-info w-100" onclick="location.href='/admin/statistics'">
+                                <i class="fas fa-chart-bar me-2"></i>View Reports
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadDashboardStats();
+    loadRecentApplications();
+});
+
+function loadDashboardStats() {
+    const token = localStorage.getItem('admin_token');
+    
+    fetch('/api/admin/stats', {
+        headers: {
+            'Authorization': `Bearer ${token}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('totalUsers').textContent = data.total_users;
+        document.getElementById('totalForms').textContent = data.total_forms;
+        document.getElementById('pendingApplications').textContent = data.pending_applications;
+        document.getElementById('completedApplications').textContent = data.completed_today;
+    })
+    .catch(error => {
+        console.error('Error loading stats:', error);
+    });
+}
+
+function loadRecentApplications() {
+    const token = localStorage.getItem('admin_token');
+    
+    fetch('/api/admin/applications/recent', {
+        headers: {
+            'Authorization': `Bearer ${token}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        const tbody = document.getElementById('recentApplications');
+        tbody.innerHTML = '';
+        
+        data.applications.forEach(app => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${app.application_number}</td>
+                <td>${app.user_name}</td>
+                <td>${app.form_name}</td>
+                <td><span class="badge bg-${getStatusColor(app.status)}">${app.status}</span></td>
+                <td>${new Date(app.created_at).toLocaleDateString()}</td>
+            `;
+            tbody.appendChild(row);
+        });
+    })
+    .catch(error => {
+        console.error('Error loading applications:', error);
+    });
+}
+
+function getStatusColor(status) {
+    const colors = {
+        'draft': 'secondary',
+        'in_progress': 'warning',
+        'pending_review': 'info',
+        'submitted': 'primary',
+        'approved': 'success',
+        'rejected': 'danger'
+    };
+    return colors[status] || 'secondary';
+}
+</script>
+{% endblock %}

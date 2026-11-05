@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{% block title %}Register - GovForm Assistant{% endblock %}
+
+{% block extra_css %}
+<style>
+    .register-container {
+        max-width: 500px;
+        margin: 40px auto;
+        padding: 30px;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+    
+    .register-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+    
+    .password-strength {
+        margin-top: 5px;
+        height: 5px;
+        border-radius: 3px;
+        transition: all 0.3s;
+    }
+    
+    .strength-weak {
+        background: #dc3545;
+        width: 33%;
+    }
+    
+    .strength-medium {
+        background: #ffc107;
+        width: 66%;
+    }
+    
+    .strength-strong {
+        background: #28a745;
+        width: 100%;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="register-container">
+        <div class="register-header">
+            <i class="fas fa-user-plus fa-3x mb-3" style="color: #667eea;"></i>
+            <h2>Create Account</h2>
+            <p class="text-muted">Join GovForm Assistant to get started</p>
+        </div>
+        
+        <form id="registerForm">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="fullName">Full Name</label>
+                        <input type="text" class="form-control" id="fullName" 
+                               placeholder="Enter your full name" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="username">Username</label>
+                        <input type="text" class="form-control" id="username" 
+                               placeholder="Choose a username" required>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group mb-3">
+                <label for="email">Email Address</label>
+                <input type="email" class="form-control" id="email" 
+                       placeholder="Enter your email" required>
+            </div>
+            
+            <div class="form-group mb-3">
+                <label for="phone">Phone Number (Optional)</label>
+                <input type="tel" class="form-control" id="phone" 
+                       placeholder="Enter 10-digit mobile number">
+            </div>
+            
+            <div class="form-group mb-3">
+                <label for="password">Password</label>
+                <div class="input-group">
+                    <input type="password" class="form-control" id="password" 
+                           placeholder="Create a password" required>
+                    <button class="btn btn-outline-secondary" type="button" 
+                            onclick="togglePassword()">
+                        <i class="fas fa-eye" id="passwordIcon"></i>
+                    </button>
+                </div>
+                <div class="password-strength mt-2" id="passwordStrength"></div>
+                <small class="text-muted">
+                    Password must be at least 8 characters with uppercase, lowercase, number, and special character
+                </small>
+            </div>
+            
+            <div class="form-group mb-3">
+                <label for="confirmPassword">Confirm Password</label>
+                <input type="password" class="form-control" id="confirmPassword" 
+                       placeholder="Confirm your password" required>
+                <div class="invalid-feedback" id="passwordMatchError">
+                    Passwords do not match
+                </div>
+            </div>
+            
+            <div class="form-group mb-3">
+                <label for="language">Preferred Language</label>
+                <select class="form-control" id="language">
+                    <option value="en">English</option>
+                    <option value="hi">हिन्दी</option>
+                    <option value="mr">मराठी</option>
+                </select>
+            </div>
+            
+            <div class="form-check mb-3">
+                <input type="checkbox" class="form-check-input" id="terms" required>
+                <label class="form-check-label" for="terms">
+                    I agree to the <a href="#" data-bs-toggle="modal" data-bs-target="#termsModal">Terms and Conditions</a>
+                </label>
+            </div>
+            
+            <button type="submit" class="btn btn-primary w-100" id="registerButton">
+                <i class="fas fa-user-plus me-2"></i>Create Account
+            </button>
+        </form>
+        
+        <div class="text-center mt-3">
+            <p class="text-muted">
+                Already have an account? 
+                <a href="{{ url_for('login_page') }}">Login here</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Terms Modal -->
+<div class="modal fade" id="termsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Terms and Conditions</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6>1. Acceptance of Terms</h6>
+                <p>By using GovForm Assistant, you agree to these terms and conditions.</p>
+                
+                <h6>2. Service Description</h6>
+                <p>GovForm Assistant helps users prepare government form applications through AI-powered assistance.</p>
+                
+                <h6>3. User Responsibilities</h6>
+                <ul>
+                    <li>Provide accurate and truthful information</li>
+                    <li>Maintain the confidentiality of your account</li>
+                    <li>Not misuse the service for fraudulent purposes</li>
+                </ul>
+                
+                <h6>4. Privacy</h6>
+                <p>Your personal information is protected according to our privacy policy.</p>
+                
+                <h6>5. Disclaimer</h6>
+                <p>Final submission of applications must be completed through official government channels.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('password').addEventListener('input', function() {
+    const password = this.value;
+    const strengthBar = document.getElementById('passwordStrength');
+    
+    let strength = 0;
+    if (password.length >= 8) strength++;
+    if (password.match(/[a-z]/) && password.match(/[A-Z]/)) strength++;
+    if (password.match(/\d/)) strength++;
+    if (password.match(/[^a-zA-Z\d]/)) strength++;
+    
+    strengthBar.className = 'password-strength mt-2';
+    
+    if (strength <= 2) {
+        strengthBar.classList.add('strength-weak');
+    } else if (strength === 3) {
+        strengthBar.classList.add('strength-medium');
+    } else {
+        strengthBar.classList.add('strength-strong');
+    }
+});
+
+document.getElementById('confirmPassword').addEventListener('input', function() {
+    const password = document.getElementById('password').value;
+    const confirmPassword = this.value;
+    
+    if (password !== confirmPassword) {
+        this.classList.add('is-invalid');
+        document.getElementById('passwordMatchError').style.display = 'block';
+    } else {
+        this.classList.remove('is-invalid');
+        document.getElementById('passwordMatchError').style.display = 'none';
+    }
+});
+
+document.getElementById('registerForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const fullName = document.getElementById('fullName').value;
+    const username = document.getElementById('username').value;
+    const email = document.getElementById('email').value;
+    const phone = document.getElementById('phone').value;
+    const password = document.getElementById('password').value;
+    const confirmPassword = document.getElementById('confirmPassword').value;
+    const language = document.getElementById('language').value;
+    
+    if (password !== confirmPassword) {
+        alert('Passwords do not match');
+        return;
+    }
+    
+    const registerButton = document.getElementById('registerButton');
+    registerButton.disabled = true;
+    registerButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Creating Account...';
+    
+    fetch('/api/auth/register', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            full_name: fullName,
+            username: username,
+            email: email,
+            phone_number: phone,
+            password: password,
+            preferred_language: language
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.access_token) {
+            localStorage.setItem('access_token', data.access_token);
+            localStorage.setItem('user', JSON.stringify(data.user));
+            window.location.href = '/dashboard';
+        } else {
+            alert(data.error || 'Registration failed');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Registration failed. Please try again.');
+    })
+    .finally(() => {
+        registerButton.disabled = false;
+        registerButton.innerHTML = '<i class="fas fa-user-plus me-2"></i>Create Account';
+    });
+});
+
+function togglePassword() {
+    const passwordInput = document.getElementById('password');
+    const passwordIcon = document.getElementById('passwordIcon');
+    
+    if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        passwordIcon.className = 'fas fa-eye-slash';
+    } else {
+        passwordInput.type = 'password';
+        passwordIcon.className = 'fas fa-eye';
+    }
+}
+</script>
+{% endblock %}

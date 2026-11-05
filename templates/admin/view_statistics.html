@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+
+{% block title %}Statistics - Admin{% endblock %}
+
+{% block extra_css %}
+<style>
+    .statistics-container {
+        padding: 30px;
+    }
+    
+    .chart-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    
+    .chart-container {
+        position: relative;
+        height: 300px;
+    }
+    
+    .stats-summary {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+    
+    .stats-number {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #667eea;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid statistics-container">
+    <h3 class="mb-4">System Statistics</h3>
+    
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stats-summary">
+                <div class="stats-number" id="totalUsersStat">0</div>
+                <p class="text-muted">Total Users</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-summary">
+                <div class="stats-number" id="totalApplicationsStat">0</div>
+                <p class="text-muted">Total Applications</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-summary">
+                <div class="stats-number" id="successRateStat">0%</div>
+                <p class="text-muted">Success Rate</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-summary">
+                <div class="stats-number" id="activeUsersStat">0</div>
+                <p class="text-muted">Active Users</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="chart-card">
+                <h5 class="mb-4">Applications by Category</h5>
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="chart-card">
+                <h5 class="mb-4">Applications Over Time</h5>
+                <div class="chart-container">
+                    <canvas id="timeChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="chart-card">
+                <h5 class="mb-4">Application Status Distribution</h5>
+                <div class="chart-container">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="chart-card">
+                <h5 class="mb-4">Top Forms by Usage</h5>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Form</th>
+                                <th>Applications</th>
+                                <th>Percentage</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topFormsTable">
+                            <!-- Data will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let categoryChart, timeChart, statusChart;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadStatistics();
+});
+
+function loadStatistics() {
+    const token = localStorage.getItem('admin_token');
+    
+    fetch('/api/admin/statistics', {
+        headers: {
+            'Authorization': `Bearer ${token}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        updateSummaryStats(data.summary);
+        createCategoryChart(data.by_category);
+        createTimeChart(data.by_time);
+        createStatusChart(data.by_status);
+        displayTopForms(data.top_forms);
+    })
+    .catch(error => {
+        console.error('Error loading statistics:', error);
+    });
+}
+
+function updateSummaryStats(summary) {
+    document.getElementById('totalUsersStat').textContent = summary.total_users;
+    document.getElementById('totalApplicationsStat').textContent = summary.total_applications;
+    document.getElementById('successRateStat').textContent = summary.success_rate + '%';
+    document.getElementById('activeUsersStat').textContent = summary.active_users;
+}
+
+function createCategoryChart(data) {
+    const ctx = document.getElementById('categoryChart').getContext('2d');
+    
+    if (categoryChart) {
+        categoryChart.destroy();
+    }
+    
+    categoryChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                label: 'Applications',
+                data: data.values,
+                backgroundColor: 'rgba(102, 126, 234, 0.6)',
+                borderColor: 'rgb(102, 126, 234)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+}
+
+function createTimeChart(data) {
+    const ctx = document.getElementById('timeChart').getContext('2d');
+    
+    if (timeChart) {
+        timeChart.destroy();
+    }
+    
+    timeChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                label: 'Applications',
+                data: data.values,
+                borderColor: 'rgb(102, 126, 234)',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+}
+
+function createStatusChart(data) {
+    const ctx = document.getElementById('statusChart').getContext('2d');
+    
+    if (statusChart) {
+        statusChart.destroy();
+    }
+    
+    statusChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                data: data.values,
+                backgroundColor: [
+                    '#667eea',
+                    '#f093fb',
+                    '#4facfe',
+                    '#43e97b',
+                    '#fa709a',
+                    '#fee140',
+                    '#30cfd0'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+}
+
+function displayTopForms(forms) {
+    const tbody = document.getElementById('topFormsTable');
+    tbody.innerHTML = '';
+    
+    forms.forEach(form => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${form.form_name}</td>
+            <td>${form.count}</td>
+            <td>${form.percentage}%</td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+</script>
+{% endblock %}

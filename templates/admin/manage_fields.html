@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Fields - Admin{% endblock %}
+
+{% block extra_css %}
+<style>
+    .field-management {
+        padding: 30px;
+    }
+    
+    .field-list-item {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 15px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    
+    .field-type-badge {
+        padding: 4px 8px;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        background: #e3f2fd;
+        color: #1976d2;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid field-management">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>Manage Form Fields</h3>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addFieldModal">
+            <i class="fas fa-plus me-2"></i>Add Field
+        </button>
+    </div>
+    
+    <div id="fieldsList">
+        <!-- Fields will be loaded here -->
+    </div>
+</div>
+
+<!-- Add/Edit Field Modal -->
+<div class="modal fade" id="addFieldModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Field</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="fieldForm">
+                    <input type="hidden" id="fieldId">
+                    <input type="hidden" id="formId" value="{{ request.args.get('form_id', '') }}">
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Field Name</label>
+                            <input type="text" class="form-control" id="fieldName" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Field Label</label>
+                            <input type="text" class="form-control" id="fieldLabel" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Field Type</label>
+                            <select class="form-control" id="fieldType" required>
+                                <option value="text">Text</option>
+                                <option value="email">Email</option>
+                                <option value="date">Date</option>
+                                <option value="number">Number</option>
+                                <option value="textarea">Text Area</option>
+                                <option value="select">Select</option>
+                                <option value="radio">Radio</option>
+                                <option value="checkbox">Checkbox</option>
+                                <option value="file">File Upload</option>
+                                <option value="phone">Phone Number</option>
+                                <option value="pincode">PIN Code</option>
+                                <option value="aadhaar">Aadhaar Number</option>
+                                <option value="pan">PAN Number</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Field Order</label>
+                            <input type="number" class="form-control" id="fieldOrder" min="1" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Help Text</label>
+                        <textarea class="form-control" id="helpText" rows="3"></textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Placeholder</label>
+                            <input type="text" class="form-control" id="placeholder">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Example Value</label>
+                            <input type="text" class="form-control" id="exampleValue">
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Field Group</label>
+                            <input type="text" class="form-control" id="fieldGroup">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Options (for select/radio)</label>
+                            <input type="text" class="form-control" id="options" 
+                                   placeholder="Comma separated values">
+                        </div>
+                    </div>
+                    
+                    <div class="form-check mb-3">
+                        <input type="checkbox" class="form-check-input" id="isRequired" checked>
+                        <label class="form-check-label">Required Field</label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveField()">Save Field</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadFields();
+});
+
+function loadFields() {
+    const formId = document.getElementById('formId').value;
+    const token = localStorage.getItem('admin_token');
+    
+    fetch(`/api/admin/forms/${formId}/fields`, {
+        headers: {
+            'Authorization': `Bearer ${token}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        displayFields(data.fields);
+    })
+    .catch(error => {
+        console.error('Error loading fields:', error);
+    });
+}
+
+function displayFields(fields) {
+    const container = document.getElementById('fieldsList');
+    container.innerHTML = '';
+    
+    fields.sort((a, b) => a.field_order - b.field_order);
+    
+    fields.forEach(field => {
+        const item = document.createElement('div');
+        item.className = 'field-list-item';
+        
+        item.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-1">${field.field_order}. ${field.field_label}</h6>
+                    <p class="text-muted mb-1">
+                        <strong>Name:</strong> ${field.field_name}
+                    </p>
+                    <span class="field-type-badge">${field.field_type}</span>
+                    ${field.is_required ? '<span class="badge bg-danger">Required</span>' : '<span class="badge bg-secondary">Optional</span>'}
+                </div>
+                <div>
+                    <button class="btn btn-sm btn-outline-primary" onclick="editField(${field.id})">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteField(${field.id})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        container.appendChild(item);
+    });
+}
+
+function editField(fieldId) {
+    const token = localStorage.getItem('admin_token');
+    
+    fetch(`/api/admin/fields/${fieldId}`, {
+        headers: {
+            'Authorization': `Bearer ${token}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('fieldId').value = data.id;
+        document.getElementById('fieldName').value = data.field_name;
+        document.getElementById('fieldLabel').value = data.field_label;
+        document.getElementById('fieldType').value = data.field_type;
+        document.getElementById('fieldOrder').value = data.field_order;
+        document.getElementById('helpText').value = data.help_text || '';
+        document.getElementById('placeholder').value = data.placeholder || '';
+        document.getElementById('exampleValue').value = data.example_value || '';
+        document.getElementById('fieldGroup').value = data.field_group || '';
+        document.getElementById('isRequired').checked = data.is_required;
+        
+        if (data.options) {
+            document.getElementById('options').value = data.options.options.join(', ');
+        }
+        
+        new bootstrap.Modal(document.getElementById('addFieldModal')).show();
+    })
+    .catch(error => {
+        console.error('Error loading field:', error);
+    });
+}
+
+function saveField() {
+    const token = localStorage.getItem('admin_token');
+    const fieldId = document.getElementById('fieldId').value;
+    const formId = document.getElementById('formId').value;
+    
+    const optionsStr = document.getElementById('options').value;
+    const options = optionsStr ? optionsStr.split(',').map(s => s.trim()) : [];
+    
+    const fieldData = {
+        form_id: formId,
+        field_name: document.getElementById('fieldName').value,
+        field_label: document.getElementById('fieldLabel').value,
+        field_type: document.getElementById('fieldType').value,
+        field_order: parseInt(document.getElementById('fieldOrder').value),
+        help_text: document.getElementById('helpText').value,
+        placeholder: document.getElementById('placeholder').value,
+        example_value: document.getElementById('exampleValue').value,
+        field_group: document.getElementById('fieldGroup').value,
+        is_required: document.getElementById('isRequired').checked,
+        options: options.length > 0 ? { options: options } : null
+    };
+    
+    const url = fieldId ? `/api/admin/fields/${fieldId}` : '/api/admin/fields';
+    const method = fieldId ? 'PUT' : 'POST';
+    
+    fetch(url, {
+        method: method,
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(fieldData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        alert('Field saved successfully');
+        bootstrap.Modal.getInstance(document.getElementById('addFieldModal')).hide();
+        loadFields();
+    })
+    .catch(error => {
+        console.error('Error saving field:', error);
+        alert('Failed to save field');
+    });
+}
+
+function deleteField(fieldId) {
+    if (!confirm('Are you sure you want to delete this field?')) {
+        return;
+    }
+    
+    const token = localStorage.getItem('admin_token');
+    
+    fetch(`/api/admin/fields/${fieldId}`, {
+        method: 'DELETE',
+        headers: {
+            'Authorization': `Bearer ${token}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        alert('Field deleted successfully');
+        loadFields();
+    })
+    .catch(error => {
+        console.error('Error deleting field:', error);
+        alert('Failed to delete field');
+    });
+}
+</script>
+{% endblock %}

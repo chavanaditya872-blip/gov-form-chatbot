@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Forms - Admin{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-management {
+        padding: 30px;
+    }
+    
+    .form-list-item {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 15px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        transition: transform 0.3s;
+    }
+    
+    .form-list-item:hover {
+        transform: translateY(-3px);
+    }
+    
+    .form-actions {
+        display: flex;
+        gap: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid form-management">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>Manage Government Forms</h3>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addFormModal">
+            <i class="fas fa-plus me-2"></i>Add New Form
+        </button>
+    </div>
+    
+    <div id="formsList">
+        <!-- Forms will be loaded here -->
+    </div>
+</div>
+
+<!-- Add/Edit Form Modal -->
+<div class="modal fade" id="addFormModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="formModalTitle">Add New Form</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formForm">
+                    <input type="hidden" id="formId">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Form Code</label>
+                            <input type="text" class="form-control" id="formCode" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Form Name</label>
+                            <input type="text" class="form-control" id="formName" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Department</label>
+                            <input type="text" class="form-control" id="department" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Category</label>
+                            <select class="form-control" id="category" required>
+                                <option value="Tax">Tax</option>
+                                <option value="Identity">Identity</option>
+                                <option value="Travel">Travel</option>
+                                <option value="Transport">Transport</option>
+                                <option value="Election">Election</option>
+                                <option value="Certificate">Certificate</option>
+                                <option value="Education">Education</option>
+                                <option value="Scheme">Scheme</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" id="description" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Official Website</label>
+                        <input type="url" class="form-control" id="officialWebsite">
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Fee Amount (₹)</label>
+                            <input type="number" class="form-control" id="feeAmount" min="0" step="0.01">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Processing Time</label>
+                            <input type="text" class="form-control" id="processingTime">
+                        </div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input type="checkbox" class="form-check-input" id="requiresPayment">
+                        <label class="form-check-label">Requires Payment</label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveForm()">Save Form</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadForms();
+});
+
+function loadForms() {
+    const token = localStorage.getItem('admin_token');
+    
+    fetch('/api/admin/forms', {
+        headers: {
+            'Authorization': `Bearer ${token}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        displayForms(data.forms);
+    })
+    .catch(error => {
+        console.error('Error loading forms:', error);
+    });
+}
+
+function displayForms(forms) {
+    const container = document.getElementById('formsList');
+    container.innerHTML = '';
+    
+    forms.forEach(form => {
+        const item = document.createElement('div');
+        item.className = 'form-list-item';
+        
+        item.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-1">${form.form_name}</h5>
+                    <p class="text-muted mb-1">
+                        <strong>Code:</strong> ${form.form_code} | 
+                        <strong>Department:</strong> ${form.department}
+                    </p>
+                    <span class="badge bg-primary">${form.category}</span>
+                    ${form.requires_payment ? `<span class="badge bg-warning">₹${form.fee_amount}</span>` : '<span class="badge bg-success">Free</span>'}
+                    ${form.is_active ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-danger">Inactive</span>'}
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn-sm btn-outline-primary" onclick="editForm(${form.id})">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-info" onclick="manageFields(${form.id})">
+                        <i class="fas fa-list"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteForm(${form.id})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        container.appendChild(item);
+    });
+}
+
+function editForm(formId) {
+    const token = localStorage.getItem('admin_token');
+    
+    fetch(`/api/admin/forms/${formId}`, {
+        headers: {
+            'Authorization': `Bearer ${token}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('formId').value = data.id;
+        document.getElementById('formCode').value = data.form_code;
+        document.getElementById('formName').value = data.form_name;
+        document.getElementById('department').value = data.department;
+        document.getElementById('category').value = data.category;
+        document.getElementById('description').value = data.description || '';
+        document.getElementById('officialWebsite').value = data.official_website || '';
+        document.getElementById('feeAmount').value = data.fee_amount || 0;
+        document.getElementById('processingTime').value = data.processing_time || '';
+        document.getElementById('requiresPayment').checked = data.requires_payment || false;
+        
+        document.getElementById('formModalTitle').textContent = 'Edit Form';
+        new bootstrap.Modal(document.getElementById('addFormModal')).show();
+    })
+    .catch(error => {
+        console.error('Error loading form:', error);
+    });
+}
+
+function saveForm() {
+    const token = localStorage.getItem('admin_token');
+    const formId = document.getElementById('formId').value;
+    
+    const formData = {
+        form_code: document.getElementById('formCode').value,
+        form_name: document.getElementById('formName').value,
+        department: document.getElementById('department').value,
+        category: document.getElementById('category').value,
+        description: document.getElementById('description').value,
+        official_website: document.getElementById('officialWebsite').value,
+        fee_amount: parseFloat(document.getElementById('feeAmount').value) || 0,
+        processing_time: document.getElementById('processingTime').value,
+        requires_payment: document.getElementById('requiresPayment').checked
+    };
+    
+    const url = formId ? `/api/admin/forms/${formId}` : '/api/admin/forms';
+    const method = formId ? 'PUT' : 'POST';
+    
+    fetch(url, {
+        method: method,
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(formData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        alert('Form saved successfully');
+        bootstrap.Modal.getInstance(document.getElementById('addFormModal')).hide();
+        loadForms();
+    })
+    .catch(error => {
+        console.error('Error saving form:', error);
+        alert('Failed to save form');
+    });
+}
+
+function deleteForm(formId) {
+    if (!confirm('Are you sure you want to delete this form?')) {
+        return;
+    }
+    
+    const token = localStorage.getItem('admin_token');
+    
+    fetch(`/api/admin/forms/${formId}`, {
+        method: 'DELETE',
+        headers: {
+            'Authorization': `Bearer ${token}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        alert('Form deleted successfully');
+        loadForms();
+    })
+    .catch(error => {
+        console.error('Error deleting form:', error);
+        alert('Failed to delete form');
+    });
+}
+
+function manageFields(formId) {
+    window.location.href = `/admin/fields?form_id=${formId}`;
+}
+</script>
+{% endblock %}

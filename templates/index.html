@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome - GovForm Assistant{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 80px 0;
+        border-radius: 0 0 50px 50px;
+        margin-bottom: 50px;
+    }
+    
+    .hero-title {
+        font-size: 3rem;
+        font-weight: 700;
+        margin-bottom: 20px;
+    }
+    
+    .hero-subtitle {
+        font-size: 1.2rem;
+        opacity: 0.9;
+        margin-bottom: 30px;
+    }
+    
+    .feature-card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        transition: transform 0.3s, box-shadow 0.3s;
+        height: 100%;
+    }
+    
+    .feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+    
+    .feature-icon {
+        font-size: 2.5rem;
+        margin-bottom: 15px;
+        color: #667eea;
+    }
+    
+    .stats-section {
+        background: #f8f9fa;
+        padding: 50px 0;
+        margin-top: 50px;
+    }
+    
+    .stat-number {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #667eea;
+    }
+    
+    .how-it-works {
+        padding: 50px 0;
+    }
+    
+    .step-number {
+        width: 50px;
+        height: 50px;
+        background: #667eea;
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 15px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container text-center">
+        <h1 class="hero-title">GovForm Assistant</h1>
+        <p class="hero-subtitle">
+            Your AI-powered assistant for filling government forms easily and accurately
+        </p>
+        <div class="mt-4">
+            {% if current_user.is_authenticated %}
+                <a href="{{ url_for('form_select') }}" class="btn btn-light btn-lg me-3">
+                    <i class="fas fa-play me-2"></i>Start New Application
+                </a>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline-light btn-lg">
+                    <i class="fas fa-chart-bar me-2"></i>View Dashboard
+                </a>
+            {% else %}
+                <a href="{{ url_for('register_page') }}" class="btn btn-light btn-lg me-3">
+                    <i class="fas fa-user-plus me-2"></i>Get Started
+                </a>
+                <a href="{{ url_for('login_page') }}" class="btn btn-outline-light btn-lg">
+                    <i class="fas fa-sign-in-alt me-2"></i>Login
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<div class="container">
+    <h2 class="text-center mb-5">Why Choose GovForm Assistant?</h2>
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <div class="card feature-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <h5 class="card-title">AI-Powered Assistance</h5>
+                    <p class="card-text">
+                        Our intelligent chatbot guides you through every step of the application process
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card feature-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-language"></i>
+                    </div>
+                    <h5 class="card-title">Multilingual Support</h5>
+                    <p class="card-text">
+                        Available in English, Hindi, and Marathi for your convenience
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card feature-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h5 class="card-title">Secure & Private</h5>
+                    <p class="card-text">
+                        Your personal information is encrypted and protected at all times
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card feature-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-file-upload"></i>
+                    </div>
+                    <h5 class="card-title">Document Upload</h5>
+                    <p class="card-text">
+                        Upload and verify your documents with OCR technology
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card feature-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <h5 class="card-title">Real-time Validation</h5>
+                    <p class="card-text">
+                        Instant validation of your information to prevent errors
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card feature-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-file-pdf"></i>
+                    </div>
+                    <h5 class="card-title">PDF Generation</h5>
+                    <p class="card-text">
+                        Download your completed application as a ready-to-submit PDF
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- How It Works -->
+<section class="how-it-works">
+    <div class="container">
+        <h2 class="text-center mb-5">How It Works</h2>
+        <div class="row">
+            <div class="col-md-3 text-center">
+                <div class="step-number mx-auto">1</div>
+                <h5>Select Service</h5>
+                <p>Choose from various government services</p>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="step-number mx-auto">2</div>
+                <h5>Chat with AI</h5>
+                <p>Answer questions in simple language</p>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="step-number mx-auto">3</div>
+                <h5>Upload Documents</h5>
+                <p>Submit required documents securely</p>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="step-number mx-auto">4</div>
+                <h5>Download Form</h5>
+                <p>Get your completed application</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Statistics Section -->
+<section class="stats-section">
+    <div class="container">
+        <div class="row text-center">
+            <div class="col-md-3">
+                <div class="stat-number">12+</div>
+                <div>Government Services</div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-number">3</div>
+                <div>Languages Supported</div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-number">24/7</div>
+                <div>AI Support</div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-number">100%</div>
+                <div>Secure & Private</div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,25 @@
+# Remove or comment out these lines:
+# Pillow==10.1.0
+# pytesseract==0.3.10
+
+# Keep other packages
+Flask==3.0.0
+Flask-Cors==4.0.0
+Flask-Login==0.6.3
+Flask-JWT-Extended==4.6.0
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.0.5
+Flask-WTF==1.2.1
+mysql-connector-python==8.2.0
+SQLAlchemy==2.0.23
+PyMySQL==1.1.0
+python-dotenv==1.0.0
+openai==1.6.1
+PyPDF2==3.0.1
+reportlab==4.0.8
+FPDF==1.7.2
+bcrypt==4.1.2
+cryptography==41.0.7
+phonenumbers==8.13.26
+deep-translator==1.11.4
+qrcode==7.4.2

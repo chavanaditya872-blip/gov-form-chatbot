@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+
+{% block title %}Application Preview - GovForm Assistant{% endblock %}
+
+{% block extra_css %}
+<style>
+    .preview-container {
+        max-width: 800px;
+        margin: 30px auto;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        padding: 30px;
+    }
+    
+    .preview-header {
+        text-align: center;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid #e0e0e0;
+    }
+    
+    .application-number {
+        color: #6c757d;
+        font-size: 0.9rem;
+    }
+    
+    .section {
+        margin-bottom: 30px;
+    }
+    
+    .section-title {
+        font-weight: 600;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e0e0e0;
+    }
+    
+    .info-table {
+        width: 100%;
+    }
+    
+    .info-table td {
+        padding: 10px;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .info-table td:first-child {
+        font-weight: 500;
+        width: 40%;
+        color: #6c757d;
+    }
+    
+    .document-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px;
+        background: #f8f9fa;
+        border-radius: 10px;
+        margin-bottom: 10px;
+    }
+    
+    .document-status {
+        font-size: 0.85rem;
+    }
+    
+    .verified {
+        color: #28a745;
+    }
+    
+    .pending {
+        color: #ffc107;
+    }
+    
+    .action-buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 2px solid #e0e0e0;
+    }
+    
+    @media print {
+        .action-buttons,
+        .navbar,
+        .footer {
+            display: none !important;
+        }
+        
+        .preview-container {
+            box-shadow: none;
+            padding: 0;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="preview-container" id="previewContent">
+        <div class="preview-header">
+            <h2>Application Summary</h2>
+            <p class="application-number" id="applicationNumber"></p>
+        </div>
+        
+        <div id="previewBody">
+            <!-- Content will be loaded here -->
+            <div class="text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-3">Loading application...</p>
+            </div>
+        </div>
+        
+        <div class="action-buttons" id="actionButtons" style="display: none;">
+            <button class="btn btn-secondary" onclick="window.print()">
+                <i class="fas fa-print me-2"></i>Print
+            </button>
+            <button class="btn btn-primary" onclick="downloadPDF()">
+                <i class="fas fa-download me-2"></i>Download PDF
+            </button>
+            <button class="btn btn-success" onclick="confirmApplication()">
+                <i class="fas fa-check me-2"></i>Confirm & Submit
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentApplicationId = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Get application ID from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    currentApplicationId = urlParams.get('id') || '{{ application_id }}';
+    
+    loadApplication();
+});
+
+function loadApplication() {
+    const token = localStorage.getItem('access_token');
+    
+    fetch(`/api/applications/${currentApplicationId}`, {
+        headers: {
+            'Authorization': `Bearer ${token}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        displayApplication(data);
+    })
+    .catch(error => {
+        console.error('Error loading application:', error);
+        document.getElementById('previewBody').innerHTML = `
+            <div class="text-center text-danger py-5">
+                <i class="fas fa-exclamation-circle fa-3x mb-3"></i>
+                <p>Failed to load application. Please try again.</p>
+            </div>
+        `;
+    });
+}
+
+function displayApplication(application) {
+    document.getElementById('applicationNumber').textContent = 
+        `Application Number: ${application.application_number}`;
+    
+    const previewBody = document.getElementById('previewBody');
+    previewBody.innerHTML = '';
+    
+    // Group answers by field group
+    const groupedAnswers = {};
+    const allFields = {};
+    
+    // First, get all form fields
+    fetch(`/api/forms/${application.form_id}/fields`, {
+        headers: {
+            'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+        }
+    })
+    .then(response => response.json())
+    .then(fieldsData => {
+        fieldsData.fields.forEach(field => {
+            allFields[field.id] = field;
+        });
+        
+        // Group answers
+        application.answers.forEach(answer => {
+            const field = allFields[answer.field_id];
+            if (field) {
+                const group = field.field_group || 'Other Information';
+                if (!groupedAnswers[group]) {
+                    groupedAnswers[group] = [];
+                }
+                groupedAnswers[group].push({
+                    field: field,
+                    answer: answer
+                });
+            }
+        });
+        
+        // Display grouped answers
+        Object.keys(groupedAnswers).forEach(group => {
+            const section = document.createElement('div');
+            section.className = 'section';
+            
+            const sectionTitle = document.createElement('h5');
+            sectionTitle.className = 'section-title';
+            sectionTitle.textContent = group;
+            section.appendChild(sectionTitle);
+            
+            const table = document.createElement('table');
+            table.className = 'info-table';
+            
+            groupedAnswers[group].forEach(item => {
+                const row = document.createElement('tr');
+                
+                const labelCell = document.createElement('td');
+                labelCell.textContent = item.field.field_label;
+                
+                const valueCell = document.createElement('td');
+                valueCell.textContent = item.answer.answer_text || 'Not provided';
+                
+                if (item.answer.ocr_extracted) {
+                    const ocrBadge = document.createElement('span');
+                    ocrBadge.className = 'badge bg-info ms-2';
+                    ocrBadge.textContent = 'OCR';
+                    valueCell.appendChild(ocrBadge);
+                }
+                
+                row.appendChild(labelCell);
+                row.appendChild(valueCell);
+                table.appendChild(row);
+            });
+            
+            section.appendChild(table);
+            previewBody.appendChild(section);
+        });
+        
+        // Display documents
+        if (application.documents && application.documents.length > 0) {
+            const docSection = document.createElement('div');
+            docSection.className = 'section';
+            
+            const docTitle = document.createElement('h5');
+            docTitle.className = 'section-title';
+            docTitle.textContent = 'Uploaded Documents';
+            docSection.appendChild(docTitle);
+            
+            application.documents.forEach(doc => {
+                const docItem = document.createElement('div');
+                docItem.className = 'document-item';
+                
+                const docInfo = document.createElement('div');
+                docInfo.innerHTML = `
+                    <strong>${doc.file_name}</strong>
+                    <small class="text-muted d-block">${formatFileSize(doc.file_size)}</small>
+                `;
+                
+                const docStatus = document.createElement('div');
+                docStatus.className = `document-status ${doc.is_verified ? 'verified' : 'pending'}`;
+                docStatus.innerHTML = doc.is_verified ? 
+                    '<i class="fas fa-check-circle"></i> Verified' : 
+                    '<i class="fas fa-clock"></i> Pending';
+                
+                docItem.appendChild(docInfo);
+                docItem.appendChild(docStatus);
+                docSection.appendChild(docItem);
+            });
+            
+            previewBody.appendChild(docSection);
+        }
+        
+        // Show action buttons
+        document.getElementById('actionButtons').style.display = 'flex';
+    });
+}
+
+function formatFileSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function downloadPDF() {
+    const token = localStorage.getItem('access_token');
+    
+    fetch(`/api/applications/${currentApplicationId}/pdf`, {
+        headers: {
+            'Authorization': `Bearer ${token}`
+        }
+    })
+    .then(response => response.blob())
+    .then(blob => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `application_${currentApplicationId}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+    })
+    .catch(error => {
+        console.error('Error downloading PDF:', error);
+        alert('Failed to download PDF');
+    });
+}
+
+function confirmApplication() {
+    if (confirm('Are you sure you want to submit this application?')) {
+        const token = localStorage.getItem('access_token');
+        
+        fetch(`/api/applications/${currentApplicationId}/submit`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert('Application submitted successfully!');
+            window.location.href = '/dashboard';
+        })
+        .catch(error => {
+            console.error('Error submitting application:', error);
+            alert('Failed to submit application');
+        });
+    }
+}
+</script>
+{% endblock %}

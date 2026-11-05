@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Application Status - GovForm Assistant{% endblock %}
+
+{% block extra_css %}
+<style>
+    .status-container {
+        max-width: 800px;
+        margin: 30px auto;
+    }
+    
+    .status-timeline {
+        position: relative;
+        padding-left: 40px;
+    }
+    
+    .status-timeline::before {
+        content: '';
+        position: absolute;
+        left: 15px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #e0e0e0;
+    }
+    
+    .timeline-item {
+        position: relative;
+        margin-bottom: 30px;
+    }
+    
+    .timeline-marker {
+        position: absolute;
+        left: -40px;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #667eea;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1;
+    }
+    
+    .timeline-marker.completed {
+        background: #28a745;
+    }
+    
+    .timeline-marker.pending {
+        background: #ffc107;
+        color: #333;
+    }
+    
+    .timeline-content {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+    
+    .status-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        text-align: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="status-container">
+        <div class="status-header">
+            <h3>Application Status</h3>
+            <p class="mb-0" id="applicationNumber"></p>
+        </div>
+        
+        <div class="status-timeline" id="statusTimeline">
+            <!-- Timeline will be loaded here -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const applicationId = new URLSearchParams(window.location.search).get('id');
+    loadApplicationStatus(applicationId);
+});
+
+function loadApplicationStatus(applicationId) {
+    const token = localStorage.getItem('access_token');
+    
+    fetch(`/api/applications/${applicationId}/status`, {
+        headers: {
+            'Authorization': `Bearer ${token}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        displayStatus(data);
+    })
+    .catch(error => {
+        console.error('Error loading status:', error);
+    });
+}
+
+function displayStatus(application) {
+    document.getElementById('applicationNumber').textContent = 
+        `Application Number: ${application.application_number}`;
+    
+    const timeline = document.getElementById('statusTimeline');
+    timeline.innerHTML = '';
+    
+    const steps = [
+        { key: 'draft', label: 'Application Created', icon: 'fa-file-alt' },
+        { key: 'in_progress', label: 'Form Filling', icon: 'fa-edit' },
+        { key: 'pending_review', label: 'Document Verification', icon: 'fa-check-circle' },
+        { key: 'submitted', label: 'Application Submitted', icon: 'fa-paper-plane' },
+        { key: 'approved', label: 'Application Approved', icon: 'fa-thumbs-up' },
+        { key: 'rejected', label: 'Application Rejected', icon: 'fa-times-circle' }
+    ];
+    
+    const currentStepIndex = steps.findIndex(step => step.key === application.status);
+    
+    steps.forEach((step, index) => {
+        const item = document.createElement('div');
+        item.className = 'timeline-item';
+        
+        const marker = document.createElement('div');
+        marker.className = 'timeline-marker';
+        
+        if (index < currentStepIndex) {
+            marker.classList.add('completed');
+            marker.innerHTML = '<i class="fas fa-check"></i>';
+        } else if (index === currentStepIndex) {
+            marker.classList.add('pending');
+            marker.innerHTML = `<i class="fas ${step.icon}"></i>`;
+        } else {
+            marker.style.background = '#e0e0e0';
+            marker.style.color = '#999';
+            marker.innerHTML = `<i class="fas ${step.icon}"></i>`;
+        }
+        
+        const content = document.createElement('div');
+        content.className = 'timeline-content';
+        content.innerHTML = `
+            <h6 class="mb-1">${step.label}</h6>
+            <small class="text-muted">
+                ${index < currentStepIndex ? 'Completed' : 
+                  index === currentStepIndex ? 'Current Status' : 'Pending'}
+            </small>
+        `;
+        
+        item.appendChild(marker);
+        item.appendChild(content);
+        timeline.appendChild(item);
+    });
+    
+    // Add timestamps if available
+    if (application.submitted_at) {
+        const submittedItem = document.createElement('div');
+        submittedItem.className = 'timeline-item';
+        submittedItem.innerHTML = `
+            <div class="timeline-marker completed">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="timeline-content">
+                <h6 class="mb-1">Submitted At</h6>
+                <small class="text-muted">
+                    ${new Date(application.submitted_at).toLocaleString()}
+                </small>
+            </div>
+        `;
+        timeline.appendChild(submittedItem);
+    }
+}
+</script>
+{% endblock %}

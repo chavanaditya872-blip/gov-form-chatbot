@@ -1,5 +1,7 @@
 # 🏛️ GovForm Assistant — AI-Powered Civic Form Chatbot
 
+## Summary
+
 An intelligent, full-stack conversational application designed to guide citizens through understanding, filling out, validating, and generating official government applications.
 
 GovForm Assistant replaces rigid static web forms with an interactive chatbot interface that collects details progressively, validates citizen data in real time, and produces standardized, downloadable PDF application packages.
@@ -7,6 +9,8 @@ GovForm Assistant replaces rigid static web forms with an interactive chatbot in
 ---
 
 ## 📌 Table of Contents
+
+- [Summary](#summary)
 - [Overview](#-overview)
 - [Key Features](#-key-features)
 - [System Architecture](#-system-architecture)
@@ -22,9 +26,10 @@ GovForm Assistant replaces rigid static web forms with an interactive chatbot in
 
 ## 🔍 Overview
 
-Complex civic paperwork, dense regulatory jargon, and input errors frequently lead to rejected applications and backlogs in public services. 
+Complex civic paperwork, dense regulatory jargon, and input errors frequently lead to rejected applications and backlogs in public services.
 
 **GovForm Assistant** streamlines this process:
+
 1. **Interactive Citizen Intake:** Asks clear, contextual questions field-by-field.
 2. **Immediate Data Verification:** Catches formatting mistakes (phone numbers, national IDs, email addresses) before submission.
 3. **Application Lifecycle Tracking:** Allows applicants to preview draft applications, check real-time statuses, and export completed forms as PDFs.
@@ -34,12 +39,12 @@ Complex civic paperwork, dense regulatory jargon, and input errors frequently le
 
 ## ✨ Key Features
 
-* **🤖 Conversational Form-Filling:** Interactive bot (`controllers/chatbot_controller.py`) powered by an AI service backend for seamless data collection.
-* **🛡️ Built-in Input Validation:** Pre-submission validation rules (`services/validation_service.py`) for phone numbers, identity numbers, and custom field constraints.
-* **📄 Automated PDF Generation:** Direct-to-PDF pipeline (`services/pdf_service.py`) built with ReportLab, FPDF, and PyPDF2 to compile validated inputs into official documents.
-* **🔒 Authentication & Role Security:** JWT and session-based authentication (`controllers/auth_controller.py`, `middleware/auth_middleware.py`) with role checks for regular citizens and system admins.
-* **📊 Administrative Dashboard:** Comprehensive management suite (`templates/admin/`) to add/edit forms, configure dynamic fields, review users, and analyze completion rates.
-* **🌐 Multilingual Readiness:** Integrated translation layer (`deep-translator`) designed to assist applicants across regional languages.
+- **🤖 Conversational Form-Filling:** Interactive bot (`controllers/chatbot_controller.py`) powered by an AI service backend for seamless data collection.
+- **🛡️ Built-in Input Validation:** Pre-submission validation rules (`services/validation_service.py`) for phone numbers, identity numbers, and custom field constraints.
+- **📄 Automated PDF Generation:** Direct-to-PDF pipeline (`services/pdf_service.py`) built with ReportLab, FPDF, and PyPDF2 to compile validated inputs into official documents.
+- **🔒 Authentication & Role Security:** JWT and session-based authentication (`controllers/auth_controller.py`, `middleware/auth_middleware.py`) with role checks for regular citizens and system admins.
+- **📊 Administrative Dashboard:** Comprehensive management suite (`templates/admin/`) to add/edit forms, configure dynamic fields, review users, and analyze completion rates.
+- **🌐 Multilingual Readiness:** Integrated translation layer (`deep-translator`) designed to assist applicants across regional languages.
 
 ---
 
@@ -73,13 +78,11 @@ Complex civic paperwork, dense regulatory jargon, and input errors frequently le
                      |    PDF Export Pipeline      |
                      |  (ReportLab / FPDF / PyPDF2)|
                      +-----------------------------+
+```
 
+### Directory Layout
 
-
-
-
-
-
+```text
 gov-form-chatbot/
 ├── app.py                      # Core Flask application entry point
 ├── config.py                   # Environment and database configuration
@@ -88,35 +91,4 @@ gov-form-chatbot/
 ├── fix_users_table.py          # Database schema migration patch
 ├── requirements.txt            # Project dependencies
 ├── requirements_py314.txt      # Compatibility dependencies for Python 3.14+
-├── controllers/                # Request & response controllers
-│   ├── auth_controller.py      # Login, registration, and session logic
-│   └── chatbot_controller.py   # Chatbot conversation state and intent handling
-├── database/                   # Raw SQL assets
-│   ├── schema.sql              # Core database schema
-│   └── seed_data.sql           # Initial form configurations and dummy records
-├── middleware/                 # Security & token verification middleware
-├── models/                     # SQLAlchemy ORM models (User, Form, Application)
-├── services/                   # Business logic layer
-│   ├── ai_service.py           # NLP extraction & LLM integrations
-│   ├── pdf_service.py          # Document compilation and export
-│   └── validation_service.py   # Field constraint & regex validation
-├── static/                     # CSS, client-side JS, uploaded documents, generated PDFs
-├── templates/                  # Jinja2 views (Public forms, chat view, and admin panels)
-├── tests/                      # Pytest test suite for controllers, models, and forms
-└── utils/                      # Helper routines, logging, and security functions
-
-
-
-
-🛠️ Tech Stack
-Backend: Python 3.10+ / 3.14, Flask, Flask-SQLAlchemy, Flask-Login, Flask-JWT-Extended
-
-Database & ORM: MySQL, PyMySQL, SQLAlchemy, Alembic
-
-Frontend: HTML5, CSS3, JavaScript (ES6), Jinja2 templates
-
-Document Processing: ReportLab, PyPDF2, FPDF
-
-AI & Language Services: OpenAI API, Deep-Translator
-
-Testing: Pytest
+├── controllers/                #
